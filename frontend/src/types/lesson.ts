@@ -1,3 +1,5 @@
+import type { Worksheet } from "./print";
+
 export type ResponseArea =
   | { type: "none" }
   | { type: "blank"; height: "small" | "medium" | "large" }
@@ -17,22 +19,46 @@ export type ResponseArea =
 
 
 export type Problem = {
+  uid: string;
+  id?: number;
+  problem_set_id?: number;
+  position?: number | null;
+
+  problem: string;
+  solution: string;
+  explanation?: string | null;
+
+};
+
+export type ProblemInput = Omit<Problem, "id" | "problem_set_id">;
+
+export type NoteType = "text" | "definition" | "formula" | "important";
+export interface Note { type: NoteType; content: string; };
+
+
+export type ProblemSet = {
   id?: number;
   lesson_id?: number | null;
   activity_id?: number | null;
+  position?: number | null;
+
+  problem_type?: string | null;
   question: string;
   instructions: string;
-  answer: string;
-  explanation: string;
+  notes: Note[];
+  problems: Problem[];
   skills: string[];
   difficulty?: string | null;
-  problem_type?: string | null;
-  response_area?: ResponseArea;
-};
+  response_area?: ResponseArea | null;
+}
 
-export type ProblemInput = Omit<Problem, "id" | "lesson_id" | "activity_id">;
 
 export type Activity = {
+  id?: number;
+  lesson_id?: number | null;
+  position?: number | null;
+
+  section: SectionKey | "Default";
   name: string;
   duration_minutes: number;
 
@@ -41,8 +67,7 @@ export type Activity = {
   look_fors: string[];
   teacher_notes_prompts: string[];
 
-  student_instructions: string;
-  problems: Problem[];
+  problem_sets: ProblemSet[];
 };
 
 // lesson type once saved in database; Usage: retrieved from the database
@@ -56,44 +81,33 @@ export type Lesson = {
   prior_knowledge: string[];
   materials: string[];
   activities: Activity[];
-
-  reflection?: Reflection | null;
+  worksheet?: Worksheet | null;
 };
 
 // lesson type when first created (before saving)
-export type LessonDraft = Omit<Lesson, "id" | "reflection">;
+export type LessonDraft = Omit<Lesson, "id">;
 
-// lesson requests sending to the backend then frontend receives LessonDraft
+export type WordProblems = "none" | "included" | "only";
+export type SectionKey = "warm_up" | "guided_practice" | "independent_practice";
+
 export type LessonRequest = {
   topic: string;
   grade: string;
-  duration_minutes: number
-  learning_outcomes?: string[];
-  problem_ids?: number[];
+  duration_minutes: number;
+  learning_outcomes: string[];
+  sections?: SectionKey[];
+  word_problems?: WordProblems;
 }
 
-export type ActivityReflection = {
-  activity_index: number;
-  rating: number | null;
-  notes: string;
-};
+type LessonJson = Omit<LessonDraft, "topic" | "grade" | "duration_minutes">;
 
-export type Reflection = {
-  lesson_id: number;
-
-  objectives_rating: number | null;
-  objectives_notes: string;
-
-  prior_knowledge_rating: number | null;
-  prior_knowledge_notes: string;
-
-  materials_rating: number | null;
-  materials_notes: string;
-
-  activities: ActivityReflection[];
-  keep_notes: string;
-  change_notes: string;
+export type LessonSaveRequest = {
+  topic: string;
+  grade: string;
+  duration_minutes: number;
+  lesson: LessonJson;
 }
+
 
 export type Skill = {
   id: number;
@@ -107,3 +121,5 @@ export type Page<T> = {
   offset: number;
   has_more: boolean;
 }
+
+

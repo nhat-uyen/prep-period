@@ -8,10 +8,10 @@ Prep-Period is an AI-assisted lesson planning app for secondary teachers, focuse
 
 The app currently includes:
 
-- Lesson generation from subject, topic, grade, and duration
+- Lesson generation from topic, grade, duration, and learning outcomes
 - Teacher and student lesson views
 - Saved lesson history
-- Lesson reflection
+- Lesson history and skills/problem library
 - A reusable skills/problem library
 - Structured math problems stored as data rather than only free-form text
 
@@ -39,7 +39,7 @@ The app currently includes:
 - Ollama for local LLM inference
 - Structured JSON lesson output
 
-The backend uses Ollama to generate a structured lesson payload and persists it in SQLite. The lesson prompt is organized under `backend/app/llm/prompts/` and composes reusable worksheet-style guidance and LaTeX formatting rules. The streamed lesson-save path repairs common unescaped LaTeX command backslashes before parsing the model response as JSON.
+The backend uses Ollama to generate structured lesson data and persists saved lessons in SQLite. The lesson prompt is organized under `backend/app/llm/prompts/`. The streaming route repairs common LaTeX escape issues and parses the response before returning an unsaved lesson draft.
 
 ## Repository structure
 
@@ -52,95 +52,50 @@ prep-period/
 │       └── prep-period helper.agent.md
 ├── docs/
 │   ├── codebase-overview.md
-│   └── product-workflow.md
+│   ├── product-workflow.md
+│   └── routes_map.md
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py
-│   │   ├── main.py
 │   │   ├── database/
-│   │   │   ├── crud.py
-│   │   │   ├── database.py
-│   │   │   ├── lesson_crud.py
-│   │   │   ├── problem_crud.py
-│   │   │   ├── reflection_crud.py
-│   │   │   └── models.py
 │   │   ├── llm/
-│   │   │   ├── json_repair.py
-│   │   │   ├── ollama_client.py
-│   │   │   ├── schemas.py
 │   │   │   └── prompts/
-│   │   │       ├── latex_rules.py
-│   │   │       ├── lesson_prompt.py
-│   │   │       └── worksheet_guidance.py
 │   │   ├── models/
-│   │   │   ├── lesson.py
-│   │   │   └── reflection.py
 │   │   ├── routers/
-│   │   │   ├── activities.py
-│   │   │   ├── lessons.py
-│   │   │   ├── problems.py
-│   │   │   └── reflections.py
-│   │   └── services/
-│   │       ├── lesson_service.py
-│   │       └── reflection_service.py
+│   │   ├── services/
+│   │   └── validation/
 │   └── tests/
-│       └── test_activities.py
 ├── frontend/
 │   ├── package.json
 │   ├── src/
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   ├── theme.ts
 │   │   ├── api/
-│   │   │   └── lessons.ts
 │   │   ├── components/
-│   │   │   ├── ActivityEditor.tsx
-│   │   │   ├── ActivityReflection.tsx
-│   │   │   ├── LessonCardReflection.tsx
-│   │   │   ├── LessonEditor.tsx
-│   │   │   ├── LessonForm.tsx
-│   │   │   ├── LessonHistory.tsx
-│   │   │   ├── LessonReflection.tsx
-│   │   │   ├── MathText.tsx
-│   │   │   ├── SkillProblemsView.tsx
-│   │   │   ├── StudentLessonView.tsx
-│   │   │   ├── TeacherLessonView.tsx
-│   │   │   └── prints/
-│   │   │       ├── PrintGlobalStyles.tsx
-│   │   │       ├── PrintLessonView.tsx
-│   │   │       └── printStyles.ts
+│   │   │   ├── create/
+│   │   │   ├── edit/
+│   │   │   ├── items/
+│   │   │   ├── print/
+│   │   │   └── view/
 │   │   ├── pages/
-│   │   │   ├── GenerateLesson.tsx
-│   │   │   ├── History.tsx
-│   │   │   ├── Home.tsx
-│   │   │   ├── PrintLesson.tsx
-│   │   │   ├── Reflection.tsx
-│   │   │   └── SkillsLibrary.tsx
-│   │   ├── reducers/
-│   │   │   └── historyReducer.tsx
 │   │   └── types/
-│   │       └── lesson.ts
 │   └── vite.config.ts
-└── package.json
 ```
 
 ## Application workflows
 
 ### Lesson generation
 
-Teachers generate a structured lesson from:
+Teachers request a structured lesson using:
 
-- Subject
 - Topic
 - Grade
 - Duration
+- Learning outcomes
+- Optional sections and word-problem preference
 
-The main backend route is `POST /lessons`, with a streaming version at `POST /lessons/stream` for incremental AI response handling.
+The frontend uses `POST /lessons/stream` for incremental AI response handling and `POST /lessons/save` to save a lesson. `POST /lessons` is a legacy backend endpoint.
 
 ### Lesson data
 
-A saved lesson includes:
+A lesson includes:
 
 - `title`
 - `objectives`
@@ -148,7 +103,7 @@ A saved lesson includes:
 - `materials`
 - `activities`
 
-Each activity contains its name, duration, teacher actions and prompts, look-fors, teacher notes prompts, student instructions, and problems. Each problem contains a question, instructions, answer, explanation, skills, and optional difficulty and problem type.
+Each activity contains teacher guidance and problem sets. Each problem set contains a question, instructions, problems, skills, and optional difficulty and problem type. Problems contain problem text, solution, explanation, and optional validation status. Lessons may also include a worksheet.
 
 Generated student-facing instructions and problem text may contain LaTeX math delimited with `$...$` or `$$...$$`. The frontend `MathText` component renders this content with `remark-math` and KaTeX in student and teacher lesson views and the skill problem view.
 
@@ -157,41 +112,41 @@ Generated student-facing instructions and problem text may contain LaTeX math de
 The frontend presents separate teacher and student views of the same generated lesson:
 
 - `TeacherLessonView` presents teacher instructions and guidance.
-- `StudentLessonView` presents student instructions and work.
+- `StudentLessonView` presents lesson activities and student work.
 
 The lesson editor keeps a single lesson object and updates it through the API instead of creating duplicate lesson sources.
 
 ### Lesson history and management
 
-The app supports listing saved lessons, selecting an individual lesson, deleting one lesson, clearing the full lesson history, and viewing lesson details with reflection data when present.
-
-### Reflection
-
-The reflection workflow lets teachers rate lesson elements, add notes on objectives, prior knowledge, and materials, rate activity performance, and save reflection records to the backend.
+The app supports listing saved lessons, selecting an individual lesson, deleting one lesson, and clearing the full lesson history.
 
 ### Skills and problem library
 
 The reusable problem library supports adding problems, browsing by skill tag, searching by skill or problem text, and retaining problem metadata such as skills and instructions.
 
+### Solution validation
+
+Solution checkers are in `backend/app/validation/`, with a lesson-level helper in `lesson_service.py`. Lesson generation does not currently call that helper.
+
 ## Code organization
 
 ### Frontend responsibilities
 
-The frontend collects user inputs, renders generated lessons, manages lesson history state, supports lesson editing, presents reflection workflows, browses reusable math problems, and renders inline and display math.
+The frontend collects user inputs, renders generated lessons, manages lesson history state, supports lesson editing, browses reusable math problems, and renders inline and display math.
 
 Key files:
 
 - [App.tsx](../frontend/src/App.tsx)
 - [GenerateLesson.tsx](../frontend/src/pages/GenerateLesson.tsx)
 - [History.tsx](../frontend/src/pages/History.tsx)
-- [Reflection.tsx](../frontend/src/pages/Reflection.tsx)
+- [Reflection.tsx](../frontend/src/pages/Reflection.tsx) - under-construction page
 - [SkillsLibrary.tsx](../frontend/src/pages/SkillsLibrary.tsx)
 - [lesson.ts](../frontend/src/types/lesson.ts)
 - [MathText.tsx](../frontend/src/components/MathText.tsx)
 
 ### Backend responsibilities
 
-The backend provides FastAPI routes, lesson generation orchestration, database persistence, Pydantic validation, Ollama prompt construction, and reflection and problem storage.
+The backend provides FastAPI routes, lesson generation orchestration, database persistence, Pydantic validation, Ollama prompt construction, and problem storage.
 
 Key files:
 
@@ -211,7 +166,7 @@ Key files:
 React frontend
   -> lesson generation
   -> teacher/student lesson views
-  -> reflection and lesson history
+  -> lesson history
   -> skills library
   -> saved math problems
 
@@ -219,7 +174,7 @@ FastAPI backend
   -> AI lesson generation via Ollama
   -> structured lesson schema validation
   -> SQLite persistence
-  -> problem and reflection storage
+  -> problem storage
 ```
 
-Frontend math rendering uses React Markdown, `remark-math`, and KaTeX. Backend prompt modules separate lesson structure, worksheet guidance, and LaTeX output rules; `json_repair.py` handles common LaTeX escape issues on the streamed save path.
+Frontend math rendering uses React Markdown, `remark-math`, and KaTeX. Backend prompt modules define lesson structure and LaTeX rules; `json_repair.py` handles common LaTeX escape issues in streamed responses.

@@ -1,7 +1,5 @@
 # Prep-Period Product Workflow
 
-This diagram is the source workflow for the Prep-Period project.
-
 ```text
 PREP-PERIOD
                          |
@@ -38,12 +36,9 @@ PREP-PERIOD
                  Future Lessons
                          |
                          v
-                    Reflection
 ```
 
 ## Generated lesson structure
-
-Each lesson produced by Prep-Period should follow this structure:
 
 ```text
 Lesson
@@ -66,12 +61,12 @@ Lesson
 `- Assessment
 ```
 
+## Solution validation
+
+The validator supports equations, inequalities, simplification, given values, factoring, and number ordering/comparison, but lesson generation does not call it yet. Word problems and unreadable solutions are unchecked.
+
 ## Core product concepts
 
-- Generate a math lesson from teacher-provided lesson parameters.
-- Produce separate teacher and student versions.
-- Capture problems, instructions, workspace, actions, prompts, look-fors, and notes.
-- Save reusable problems to a problem bank.
-- Organize and retrieve problems by topic and skill.
-- Search and filter the problem bank to support future lessons.
-- Use reflection to improve future lesson planning.
+- Generate teacher and student math lessons.
+- Save and find reusable problems by topic and skill.
+- Reflect on lessons to improve future planning.

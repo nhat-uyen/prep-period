@@ -79,7 +79,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for contribution workflow and chec
 Useful references:
 
 - [Codebase overview](docs/codebase-overview.md) - architecture, technology stack, and repository structure
-- [Product workflow](docs/product-workflow.md) - lesson, problem library, and reflection workflow
+- [Product workflow](docs/product-workflow.md) - lesson and problem library workflow
 
 The frontend's available checks are:
 

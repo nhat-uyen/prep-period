@@ -1,0 +1,63 @@
+{
+  "id": 14,
+  "subject": "fractions",
+  "topic": "adding fractions with the different denominator",
+  "grade": 5,
+  "duration_minutes": 40,
+  "title": "Adding Fractions with Different Denominators",
+  "objectives": [
+    "Students will identify the need for a common denominator when adding fractions.",
+    "Students will find the least common multiple (LCM) to determine a common denominator.",
+    "Students will add fractions with different denominators correctly."
+  ],
+  "prior_knowledge": [
+    "Understanding of fractions as parts of a whole.",
+    "Ability to identify numerators and denominators."
+  ],
+  "materials": [
+    "Worksheet with practice problems",
+    "Pencils",
+    "Erasers"
+  ],
+  "activities": [
+    {
+      "name": "Adding Fractions with Different Denominators - Part 1",
+      "duration_minutes": 20,
+      "teacher_actions": [],
+      "teacher_prompts": [],
+      "look_fors": [],
+      "teacher_notes_prompts": [],
+      "student_instructions": "Let's learn how to add fractions when they have different denominators! Remember, you can only add fractions that have the same denominator. To find a common denominator, we need to find the least common multiple (LCM) of the denominators. Once we have the common denominator, we can rewrite the fractions so they have the same denominator and then add them together. Here's an example: $1\\frac{1}{2} + 2\\frac{1}{4}$. The denominators are 2 and 4. The LCM of 2 and 4 is 4. We rewrite $1\\frac{1}{2}$ as $\\frac{3}{2}$ and $2\\frac{1}{4}$ as $\\frac{9}{4}$. Now we can add: $\\frac{3}{2} + \\frac{9}{4} = \\frac{6}{4} + \\frac{9}{4} = \\frac{15}{4}$. We can write this as a mixed number: $\\frac{15}{4} = 3\\frac{3}{4}$.",
+      "problems": [
+        {
+          "question": "Add $1\\frac{1}{3} + 2\\frac{2}{5}$",
+          "instructions": "Find a common denominator for the two fractions. Rewrite each fraction with the common denominator. Then, add the numerators and keep the denominator the same. Simplify your answer if possible.",
+          "answer": "3\\frac{11}{15}",
+          "explanation": "The least common multiple of 3 and 5 is 15. $1\\frac{1}{3} = \\frac{4}{3} = \\frac{4 \\times 5}{3 \\times 5} = \\frac{20}{15}$. $2\\frac{2}{5} = \\frac{12}{5} = \\frac{12 \\times 3}{5 \\times 3} = \\frac{36}{15}$. $\\frac{20}{15} + \\frac{36}{15} = \\frac{56}{15} = 3\\frac{11}{15}$.",
+          "skills": [
+            "finding common denominators",
+            "multiplying fractions",
+            "adding fractions"
+          ],
+          "difficulty": "medium",
+          "problem_type": "word problem",
+          "id": 58
+        },
+        {
+          "question": "Add $\\frac{1}{2} + \\frac{2}{3}$",
+          "instructions": "Find the least common multiple of 2 and 3. Rewrite each fraction with the common denominator. Add the numerators and keep the denominator the same. Simplify your answer if possible.",
+          "answer": "1\\frac{1}{6}",
+          "explanation": "The least common multiple of 2 and 3 is 6. $\\frac{1}{2} = \\frac{1 \\times 3}{2 \\times 3} = \\frac{3}{6}$. $\\frac{2}{3} = \\frac{2 \\times 2}{3 \\times 2} = \\frac{4}{6}$. $\\frac{3}{6} + \\frac{4}{6} = \\frac{7}{6} = 1\\frac{1}{6}$.",
+          "skills": [
+            "finding common denominators",
+            "multiplying fractions",
+            "adding fractions"
+          ],
+          "difficulty": "easy",
+          "problem_type": "direct calculation",
+          "id": 59
+        }
+      ]
+    }
+  ]
+}

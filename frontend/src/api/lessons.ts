@@ -1,6 +1,6 @@
 import axios from "axios";
-import type { Lesson, LessonDraft, LessonRequest } from "../types/lesson"
-import type { Reflection } from "../types/lesson";
+import type { Lesson, LessonDraft, LessonRequest, LessonSaveRequest } from "../types/lesson"
+import { DEFAULT_WORKSHEET } from "../components/print/printSettings";
 /*
 Connect to the backend API using Axios with a base URL of "http://localhost:5173". 
 This allows for making HTTP requests to the backend server for lesson-related operations. 
@@ -13,51 +13,7 @@ The response from the server is logged to the console for verification.
 const api = axios.create({ baseURL: "http://localhost:8000" });
 export default api
 
-// Lessons
-export async function getLessons(): Promise<Lesson[]> {
-  const response = await api.get<Lesson[]>("/lessons/all");
-  return response.data
-}
-
-export async function getLessonByID(id: number): Promise<Lesson> {
-  const response = await api.get<Lesson>(`/lessons/${id}`);
-  return response.data
-}
-
-export async function deleteLesson(id: number): Promise<void> {
-  await api.delete(`/lessons/${id}`);
-}
-
-export async function updateLesson(id: number, lesson: Lesson): Promise<Lesson> {
-  const response = await api.put<Lesson>(`/lessons/${id}`, lesson);
-  return response.data
-}
-
-export async function saveLesson(draft: LessonDraft): Promise<Lesson> {
-  const { topic, grade, duration_minutes, title, objectives, prior_knowledge, materials, activities } = draft;
-  const response = await api.post<Lesson>("/lessons/save", {
-    topic,
-    grade,
-    duration_minutes,
-    lesson: { title, objectives, prior_knowledge, materials, activities },
-  });
-  return response.data;
-}
-
-export async function clearLessons() {
-  await api.delete("/lessons/clear");
-}
-
-// Reflections
-export async function createReflection(reflection: Reflection): Promise<Reflection> {
-  const response = await api.post<Reflection>("/reflections", reflection);
-  return response.data;
-}
-
-export async function getReflection(lessonId: number): Promise<Reflection> {
-  const response = await api.get<Reflection>(`/reflections/${lessonId}`);
-  return response.data;
-}
+// --------------------- Lesson API Functions ---------------------
 
 // For streaming respsonse
 export async function streamLesson(
@@ -125,3 +81,51 @@ export async function streamLesson(
     reader?.releaseLock();
   }
 }
+
+export function buildSavePayload(draft: LessonDraft): LessonSaveRequest {
+  return {
+    topic: draft.title,
+    grade: draft.grade,
+    duration_minutes: draft.duration_minutes,
+    lesson: {
+      title: draft.topic,
+      objectives: draft.objectives,
+      prior_knowledge: draft.prior_knowledge,
+      materials: draft.materials,
+      activities: draft.activities,
+      worksheet: draft.worksheet ?? DEFAULT_WORKSHEET,
+    },
+  }
+}
+
+
+export async function saveLesson(draft: LessonDraft): Promise<Lesson> {
+  const response = await api.post<Lesson>("/lessons/save",
+    buildSavePayload(draft)
+  );
+  return response.data
+}
+
+export async function getLessons(): Promise<Lesson[]> {
+  const response = await api.get<Lesson[]>("/lessons/all");
+  return response.data
+}
+
+export async function getLessonByID(id: number): Promise<Lesson> {
+  const response = await api.get<Lesson>(`/lessons/${id}`);
+  return response.data
+}
+
+export async function deleteLesson(id: number): Promise<void> {
+  await api.delete(`/lessons/${id}`);
+}
+
+export async function updateLesson(id: number, lesson: Lesson): Promise<Lesson> {
+  const response = await api.put<Lesson>(`/lessons/${id}`, lesson);
+  return response.data
+}
+
+export async function clearLessons() {
+  await api.delete("/lessons/clear");
+}
+

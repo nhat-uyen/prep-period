@@ -59,13 +59,13 @@ When making code changes:
 - Run the frontend build for TypeScript or UI changes.
 - Check API routes affected by the change.
 - Verify the lesson generation flow still works.
-- Verify reflection, history, and problem-library flows still work.
+- Verify history and problem-library flows still work.
 
 The app's key workflows are established and should be preserved as features are extended.
 
 ## Updating project guidance before pushing
 
-When the user asks to "implement and push" or "commit and push", treat that as authorization to push. Before committing, update this file only if the changes alter durable product, architecture, workflow, development, or convention guidance; include that update in the same commit. Run relevant checks, review the final diff, then push. Never push unless the user explicitly asks.
+When the user asks to "implement and push" or "commit and push", treat that as authorization to push. Before committing, read through the modfified and/or new files so updating this file only if the changes alter durable product, architecture, workflow, development, or convention guidance; include that update in the same commit. Run relevant checks, review the final diff, then push. Never push unless the user explicitly asks.
 
 After a push, refresh this file only when the pushed work introduced durable project guidance that is not yet represented here. Keep the follow-up limited to those changes; do not commit or push the post-push update unless the user explicitly asks.
 

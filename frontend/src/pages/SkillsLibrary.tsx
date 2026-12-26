@@ -1,15 +1,15 @@
+import { Link as RouterLink } from "react-router";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Alert, Box, Button, Container, Stack, Tab, Tabs, Typography, } from "@mui/material";
+import { ArrowBack } from "@mui/icons-material";
 
-import AddProblemTab, { type NewProblemForm } from "../components/AddProblemTab";
+import AddProblemTab, { type NewProblemForm } from "../components/create/AddProblemTab";
 import BrowseSkillsTab from "../components/BrowseSkillsTab";
 import SearchProblemsTab from "../components/SearchProblemsTab";
-import { Alert, Box, Button, Container, Stack, Tab, Tabs, Typography, } from "@mui/material";
 import { createProblem, updateProblem, deleteProblem, getSkills, getProblemsBySkillId } from "../api/problems";
 import type { Page, Problem, Skill } from "../types/lesson";
-import { Link as RouterLink } from "react-router";
-import { ArrowBack } from "@mui/icons-material";
 import { problemsReducer, initialProblemsState } from "../reducers/problemsReducer";
-import { useQueryClient } from "@tanstack/react-query";
 
 const emptyProblem: NewProblemForm = {
   question: "",

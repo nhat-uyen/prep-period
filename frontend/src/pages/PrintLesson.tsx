@@ -2,43 +2,62 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { getLessonByID } from "../api/lessons";
 import PrintGlobalStyles from "../components/print/PrintGlobalStyles";
-import PrintLessonView from "../components/print/PrintLessonView";
 import type { Lesson } from "../types/lesson";
 import { decodePrintSettings } from "../components/print/printSettings";
+import type { Audience, PrintCopy, Worksheet } from "../types/print";
+import { getWorksheet } from "../api/worksheet";
+import { settingsForCopy } from "../utils/printCopy";
+import PrintTeacherView from "../components/print/PrintTeacherView";
+import PrintStudentView from "../components/print/PrintStudentView";
 
-// Testing block
-
-import type { WorksheetLayout } from "../types/print";
-
-const testLayout: WorksheetLayout = {
-  items: [
-    { kind: "text", variant: "heading", markdown: "Warm-up" },
-    {
-      kind: "block",
-      area: { type: "grid", x_min: 0, x_max: 10, y_min: 0, y_max: 10, step: 1, show_axes: true },
-      caption: "Use this grid for the problems below.",
-    },
-    { kind: "problem", problem_id: 5 },
-    { kind: "problem", problem_id: 4 },
-    { kind: "page_break" },
-    { kind: "text", variant: "heading", markdown: "Challenge" },
-    { kind: "problem", problem_id: "does-not-exist" },
-  ],
-};
-// End testing block
-
+// This page is only for after a lesson has been generated and saved, and the user wants to print it. 
+// This page is NOT ACCESSIBLE from the main navigation
+// only accessible via a link from the GenerateLesson page.
 
 export default function PrintLesson() {
   const { id } = useParams();
-  const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [ready, setReady] = useState(false);
   const [searchParams] = useSearchParams();
-  const settings = useMemo(() => decodePrintSettings(searchParams.get("settings")), [searchParams]);
+
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [worksheet, setWorksheet] = useState<Worksheet | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // for determining the audience and copy type from the URL search parameters
+  const audience: Audience = searchParams.get("audience") === "teacher" ? "teacher" : "student";
+  const copyParam = searchParams.get("copy");
+  const copy = copyParam === "work" || copyParam === "key" ? copyParam : "plan";
+  const copyForSettings: PrintCopy = copy === "plan" ? "work" : "key";
+
+  // for printing
+  const settingsParam = searchParams.get("settings");
+  const settings = useMemo(() => {
+    if (settingsParam) return decodePrintSettings(settingsParam);
+    return decodePrintSettings(null);
+  }, [settingsParam]);
+
+  // Decide whether answer key should be shown based on the audience and copy type
+  const mainSettings = useMemo(
+    () => settingsForCopy(settings, audience, copyForSettings),
+    [settings, audience, copyForSettings]
+  );
 
   useEffect(() => {
-    getLessonByID(Number(id)).then(setLesson)
+    const lessonId = Number(id);
+    let cancelled = false;
+
+    Promise.all([getLessonByID(lessonId), getWorksheet(lessonId)]).then(([loadedLesson, loadedWorksheet]) => {
+      if (cancelled) return;
+      setLesson(loadedLesson);
+      setWorksheet(loadedWorksheet);
+    })
+      .catch(() => {
+        if (!cancelled) setError("Could not load this lesson.");
+      });
+    return () => { cancelled = true };
   }, [id]);
 
+  // Wait for fonts to be ready before rendering the print view
   useEffect(() => {
     if (!lesson) return;
     let cancelled = false;
@@ -52,33 +71,15 @@ export default function PrintLesson() {
   }, [lesson]);
 
   return (
-    <div data-print-ready={ready ? "true" : "false"}>
-      <PrintGlobalStyles paper={settings.paper} />
-      {lesson && <PrintLessonView lesson={lesson} settings={settings} layout={testLayout} />}
+    <div data-print-ready={ready ? "true" : "false"}
+      data-print-error={error ? "true" : "false"}>
+      {error && <p>Error: {error}</p>}
+      <PrintGlobalStyles paper={mainSettings.paper} />
+      {lesson && (
+        audience === "teacher" && (copy === "plan" || copy === "work")
+          // settings = printer settings that will be sent through the URL
+          ? <PrintTeacherView lesson={lesson} settings={mainSettings} />
+          : <PrintStudentView lesson={lesson} settings={mainSettings} layout={worksheet?.layout} />)}
     </div>
   );
 }
-
-// Testing example:
-// replace setLesson with
-// (l) => {
-//       // TEMP: remove after testing
-//       l.activities[0].problems[0].response_area = {
-//         type: "grid", x_min: -5, x_max: 5, y_min: -5, y_max: 5, step: 1, show_axes: true,
-//       };
-//       l.activities[1].problems[0].response_area = {
-//         type: "table",
-//         columns: ["$x$", "$y = 2x + 1$"],
-//         rows: 5,
-//         prefilled: [["-2", ""], ["-1", ""], ["0", ""], ["1", ""], ["2", ""]],
-//       };
-//       l.activities[1].problems[1].response_area = {
-//         type: "number_line", min: -5, max: 5, step: 1,
-//       };
-//       l.activities[2].problems[0].response_area = {
-//         type: "multiple_choice",
-//         choices: ["$\\frac{1}{2}$", "$\\frac{3}{4}$", "$1$", "$\\sqrt{2}$"],
-//         layout: "two_column",
-//       };
-//       setLesson(l);
-// }

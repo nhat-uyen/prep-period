@@ -220,5 +220,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-.vscode/
+.vscode/*
+!.vscode/settings.json
 node_modules

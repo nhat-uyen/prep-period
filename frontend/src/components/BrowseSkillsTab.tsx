@@ -3,7 +3,7 @@ import { Alert, Box, Button, Card, CardActionArea, CardContent, CircularProgress
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import type { Page, Problem, Skill } from "../types/lesson";
-import SkillProblemsView from "./SkillProblemsView";
+import SkillProblemsView from "./view/SkillProblemsView";
 
 type BrowseSkillsTabProps = {
   skills: Skill[];

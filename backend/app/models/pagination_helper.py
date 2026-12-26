@@ -1,6 +1,7 @@
 from typing import Generic, TypeVar
 from pydantic import BaseModel
-from sqlalchemy.orm import Query
+from sqlalchemy import Select
+from sqlalchemy.orm import Query, Session
 
 T = TypeVar("T")
 
@@ -10,7 +11,7 @@ class Page(BaseModel, Generic[T]):
     offset: int
     has_more: bool
 
-def paginate_query(query: Query[T], *, limit: int, offset: int,) -> tuple[list[T], bool]:
+def paginate_query(db: Session, query: Select[tuple[T]], *, limit: int, offset: int,) -> tuple[list[T], bool]:
     """
     Paginate a SQLAlchemy query.
 
@@ -22,6 +23,6 @@ def paginate_query(query: Query[T], *, limit: int, offset: int,) -> tuple[list[T
     Returns:
         A tuple containing the list of items and a boolean indicating if there are more items.
     """
-    rows = query.limit(limit + 1).offset(offset).all()
+    rows = db.scalars(query.limit(limit + 1).offset(offset)).all()
     has_more = len(rows) > limit
     return rows[:limit], has_more

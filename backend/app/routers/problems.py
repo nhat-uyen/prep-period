@@ -1,3 +1,5 @@
+"""Callers for problem_set and problem"""
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,7 +9,7 @@ from app.models.lesson import ProblemCreate, ProblemResponse, ProblemUpdate
 
 router = APIRouter(prefix="/problems", tags=["problems"])
 
-
+# For adding a problem INDEPENDENTLY! and not linked to a lesson
 @router.post("", response_model=ProblemResponse, status_code=201)
 def create_problem(request: ProblemCreate, db: Session = Depends(get_db)):
     problem = problem_crud.create_problem(db=db, **request.model_dump())
