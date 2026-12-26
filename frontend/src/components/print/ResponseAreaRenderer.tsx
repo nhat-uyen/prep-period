@@ -16,7 +16,7 @@ export default function ResponseAreaRenderer({ area }: { area?: ResponseArea }) 
       return <Box sx={{ height: BLANK_HEIGHTS[area.height] }} />;
     case "lines":
       return (
-        <Box>
+        <Box sx={{ mt: 1 }}>
           {Array.from({ length: area.count }, (_, i) => (
             <Box key={i} sx={printSx.writingLine} />
           ))}

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { getLessons, deleteLesson, getLessonByID, clearLessons } from "../api/lessons";
-import { type Reflection, type Lesson } from "../types/lesson";
+import { type Lesson } from "../types/lesson";
 import LessonHistory from "../components/LessonHistory";
 import { Link } from "react-router";
-import LessonCardReflection from "../components/LessonCardReflection";
 import { Alert, Box, Button, Container, Divider, Paper, Stack, Typography } from "@mui/material";
-import TeacherLessonView from "../components/TeacherLessonView";
+import TeacherLessonView from "../components/view/TeacherLessonView";
 import { ArrowBack } from "@mui/icons-material";
 
 // need to add Props when passing constant from one component to another
@@ -19,10 +18,6 @@ type HistoryProps = {
 function History({ history, setHistory, removeLesson, clearHistory }: HistoryProps) {
   const [error, setError] = useState('');
   const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [reflection, setReflection] = useState<Reflection | null>(null);
-
-  const lessonWithoutReflection = history.filter(lesson => lesson.reflection === null);
-  const lessonWithReflection = history.filter(lesson => lesson.reflection !== null);
 
   useEffect(() => {
     async function loadHistory() {
@@ -44,14 +39,10 @@ function History({ history, setHistory, removeLesson, clearHistory }: HistoryPro
       if (lesson?.id !== lessonId) {
         const selectedLesson = await getLessonByID(lessonId);
         setLesson(selectedLesson);
-        if (selectedLesson.reflection !== null) {
-          setReflection(selectedLesson.reflection!);
-        };
       }
     } catch (error) {
       console.error(error);
       setError("Failed to load lesson")
-      setReflection(null)
     }
   }
 
@@ -90,7 +81,7 @@ function History({ history, setHistory, removeLesson, clearHistory }: HistoryPro
           </Button>
           <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: ".14em" }}>Your workspace</Typography>
           <Typography variant="h1" sx={{ fontSize: { xs: "2.6rem", md: "4rem" } }}>History</Typography>
-          <Typography color="text.secondary">Return to a lesson, review what happened, and keep improving your practice.</Typography>
+          <Typography color="text.secondary">Return to a saved lesson and review the plan.</Typography>
         </Stack>
         {history.length === 0
           ? <Paper elevation={0} sx={{ p: { xs: 3, md: 5 }, textAlign: "center" }}>
@@ -100,33 +91,21 @@ function History({ history, setHistory, removeLesson, clearHistory }: HistoryPro
           </Paper>
           : <>
             {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
-            <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
-              <Paper elevation={0} sx={{ p: 2.5, flex: 1 }}>
-                <Typography variant="h5" sx={{ mb: 2 }}>No reflection</Typography>
-                <LessonHistory
-                  lessons={lessonWithoutReflection}
-                  onLessonSelected={handleLessonSelected}
-                  onLessonDeleted={handleLessonDeleted}
-                />
-              </Paper>
-              <Paper elevation={0} sx={{ p: 2.5, flex: 1 }}>
-                <Typography variant="h5" sx={{ mb: 2 }}>Reflected</Typography>
-                <LessonHistory
-                  lessons={lessonWithReflection}
-                  onLessonSelected={handleLessonSelected}
-                  onLessonDeleted={handleLessonDeleted}
-                />
-              </Paper>
-            </Stack>
+            <Paper elevation={0} sx={{ p: 2.5 }}>
+              <Typography variant="h5" sx={{ mb: 2 }}>Saved Lessons</Typography>
+              <LessonHistory
+                lessons={history}
+                onLessonSelected={handleLessonSelected}
+                onLessonDeleted={handleLessonDeleted}
+              />
+            </Paper>
             <Button color="error" variant="outlined" onClick={handleClearHistory} sx={{ mt: 3 }}>
               Delete All Lessons
             </Button>
           </>}
         {lesson !== null
           ? <Box sx={{ mt: 4 }}>
-            {reflection !== null
-              ? <LessonCardReflection lesson={lesson} reflection={reflection} />
-              : <TeacherLessonView lesson={lesson} />}
+            <TeacherLessonView lesson={lesson} />
           </Box>
           : null}
         <Divider sx={{ mt: 5 }} />

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import SearchIcon from "@mui/icons-material/Search";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import type { Problem } from "../types/lesson";
-import SkillProblemsView from "./SkillProblemsView";
+import SkillProblemsView from "./view/SkillProblemsView";
 import { searchProblemsBySkillName } from "../api/problems";
 
 type SearchProblemsTabProps = {

@@ -1,13 +1,25 @@
-import LessonForm from '../components/LessonForm';
-import LessonEditor from '../components/LessonEditor';
-import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowBack, Print } from '@mui/icons-material';
+import { Alert, Box, Button, Container, Stack, Typography } from '@mui/material';
+
+
+import LessonForm from '../components/create/LessonForm';
+import LessonEditor from '../components/edit/LessonEditor';
 import type { Lesson, LessonDraft } from '../types/lesson';
 import { saveLesson, updateLesson } from '../api/lessons';
-import { Alert, Box, Button, Container, Stack, Tab, Tabs, Typography } from '@mui/material';
-import TeacherLessonView from '../components/TeacherLessonView';
-import StudentLessonView from '../components/StudentLessonView';
-import { Link } from 'react-router';
-import { ArrowBack, Print } from '@mui/icons-material';
+import TeacherLessonView from '../components/view/TeacherLessonView';
+import StudentLessonView from '../components/view/StudentLessonView';
+import { backButtonSx, headingSx, lessonFormSx, pageSx, pageTitleSx, savedLessonActionsSx, savedLessonAlertSx, unsavedLessonActionsSx, } from './GenerateLesson.styles';
+import { decodePrintSettings } from '../components/print/printSettings';
+import LessonViewBar from '../components/LessonViewBar';
+import type { Audience, Format, PrintCopy } from '../types/print';
+import PrintTeacherView from '../components/print/PrintTeacherView';
+import PrintGlobalStyles from '../components/print/PrintGlobalStyles';
+import { settingsForCopy } from '../utils/printCopy';
+import PrintStudentView from '../components/print/PrintStudentView';
+
+// Notes for later: put all styling in GenerateLesson.styles.ts, and use sx prop to apply styles. 
 
 type GenerateProps = {
   addLesson: (lesson: Lesson) => void;
@@ -20,10 +32,21 @@ export default function GenerateLesson({ addLesson, editLesson }: GenerateProps)
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [tab, setTab] = useState<'teacher' | 'student'>('teacher');
 
+  const [format, setFormat] = useState<Format>("screen");
+  const [audience, setAudience] = useState<Audience>("teacher");
+  const [copy, setCopy] = useState<PrintCopy>("plan");
+
+  //  Move user's view to the lesson form when the page loads
   const lessonFormRef = useRef<HTMLDivElement>(null);
   const lessonActionsRef = useRef<HTMLDivElement>(null);
+
+  // Print settings
+  const previewSettings = useMemo(() => decodePrintSettings(null), []);
+  const mainSettings = useMemo(
+    () => settingsForCopy(previewSettings, audience, copy),
+    [previewSettings, audience, copy]
+  );
 
   useEffect(() => {
     if (!savedLesson) return;
@@ -59,6 +82,7 @@ export default function GenerateLesson({ addLesson, editLesson }: GenerateProps)
     setDisplayLesson(null);
     setSavedLesson(null);
     setEditing(false);
+    setCopy("work");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -80,24 +104,24 @@ export default function GenerateLesson({ addLesson, editLesson }: GenerateProps)
   }
 
   return (
-    <Box component="main" sx={{ py: { xs: 4, md: 7 } }}>
+    <Box component="main" sx={pageSx}>
       <Container maxWidth="xl">
-        <Stack spacing={1} sx={{ mb: 4 }}>
+        <Stack spacing={1} sx={headingSx}>
           <Button
             component={Link}
             to="/"
             variant="outlined"
             color="primary"
             startIcon={<ArrowBack />}
-            sx={{ alignSelf: 'flex-start' }}
+            sx={backButtonSx}
           >
             Back to Home
           </Button>
           <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: ".14em" }}>Lesson studio</Typography>
-          <Typography variant="h1" sx={{ fontSize: { xs: "2.6rem", md: "4rem" } }}>Generate Lesson</Typography>
+          <Typography variant="h1" sx={pageTitleSx}>Generate Lesson</Typography>
           <Typography color="text.secondary">Start with the shape of your class, then refine the plan once it is ready.</Typography>
         </Stack>
-        <Box ref={lessonFormRef} sx={{ display: displayLesson ? "none" : "block" }}>
+        <Box ref={lessonFormRef} sx={lessonFormSx(Boolean(displayLesson))}>
           <LessonForm onLessonGenerated={handleLessonGenerated} setError={setError} />
         </Box>
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
@@ -116,50 +140,64 @@ export default function GenerateLesson({ addLesson, editLesson }: GenerateProps)
                 ref={lessonActionsRef}
                 direction={{ xs: "column", sm: "row" }}
                 spacing={2}
-                sx={{ mt: 3, alignItems: { xs: "stretch", sm: "center" }, scrollMarginTop: 2 }}
+                sx={savedLessonActionsSx}
               >
-                <Alert severity="success" sx={{ flexGrow: 1 }}>
+                <Alert severity="success" sx={savedLessonAlertSx}>
                   Lesson saved. You can now edit it.
                 </Alert>
                 <Button variant="contained" onClick={() => setEditing(true)}>
                   Edit Lesson
                 </Button>
-                <Button variant="outlined" startIcon={<Print />} onClick={() => window.print()}>
-                  Print
-                </Button>
               </Stack>
             )}
-            <Tabs
-              value={tab}
-              onChange={(_, nextTab) => setTab(nextTab)}
-              sx={{
-                mt: 3,
-                mb: 2,
-                borderBottom: "1px solid",
-                borderColor: "divider",
-                '& .MuiTabs-indicator': { backgroundColor: "primary.main" },
-              }}
-            >
-              <Tab label="Teacher View" value="teacher" />
-              <Tab label="Student View" value="student" />
-            </Tabs>
-            <Box>
-              {tab === "teacher" && <TeacherLessonView lesson={displayLesson} />}
-              {tab === "student" && <StudentLessonView lesson={displayLesson} />}
-            </Box>
-            {!savedLesson && (
-              <Stack direction="row" spacing={2} sx={{ mt: 2, flexWrap: "wrap" }}>
-                <Button type="button" variant="contained" onClick={handleLessonSaved} disabled={isSaving}>
-                  {isSaving ? "Saving…" : "Save to database"}
-                </Button>
-                <Button type="button" onClick={handleGenerateAgain} disabled={isSaving}>
-                  Change inputs and generate again
-                </Button>
-              </Stack>
+            <LessonViewBar
+              audience={audience}
+              format={format}
+              copy={copy}
+              onAudienceChange={setAudience}
+              onFormatChange={setFormat}
+              onCopyChange={setCopy}
+            />
+            {format === "screen" && (
+              <Box>
+                {audience === "teacher" && <TeacherLessonView lesson={displayLesson} />}
+                {audience === "student" && <StudentLessonView lesson={displayLesson} />}
+              </Box>
             )}
+            {format === "print" && (
+              <Box>
+                {savedLesson && (
+                  <Button
+                    component={Link}
+                    // if the audience is teacher, a copy is specified. Student has one print version 
+                    to={`/print/lessons/${savedLesson.id}?audience=${audience}${audience === "teacher" ? `&copy=${copy}` : ""}`}
+                    target="_blank"
+                    rel="noopener"
+                    variant="outlined"
+                    startIcon={<Print />}
+                    sx={{ mb: 2 }}
+                  >
+                    Open in a new tab to print
+                  </Button>
+                )}
+                <PrintGlobalStyles paper={mainSettings.paper} />
+                {audience === "teacher" && (copy === "work" || copy === "plan")
+                  ? <PrintTeacherView lesson={displayLesson} settings={mainSettings} copy={copy} />
+                  : <PrintStudentView lesson={displayLesson} settings={mainSettings} />
+                }
+              </Box>
+            )}
+            <Stack direction="row" spacing={2} sx={unsavedLessonActionsSx}>
+              <Button type="button" variant="contained" onClick={handleLessonSaved} disabled={isSaving}>
+                {isSaving ? "Saving…" : "Save to database"}
+              </Button>
+              <Button type="button" onClick={handleGenerateAgain} disabled={isSaving}>
+                Change inputs and generate again
+              </Button>
+            </Stack>
           </>
         )}
       </Container>
-    </Box>
+    </Box >
   )
 }

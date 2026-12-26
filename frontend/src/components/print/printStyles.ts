@@ -39,8 +39,6 @@ export function getProblemsSx(settings: PrintSettings): SxProps<Theme> {
 // Per-element styles used by PrintLessonView
 export const printSx = {
   header: { display: "flex", justifyContent: "space-between", gap: 2, mb: 2 },
-  activity: { mb: 3 },
-  activityTitle: { breakAfter: "avoid" },
   problem: { breakInside: "avoid", mb: "var(--print-problem-gap, 1.25em)" },
   problemRow: { display: "flex", gap: 1 },
   workspace: { height: "var(--print-workspace-height, 1.2in)" },
@@ -48,6 +46,8 @@ export const printSx = {
   answerKeyLabel: { ml: 2, fontSize: "0.6em", fontWeight: 600, color: "#555", textTransform: "uppercase" },
   writingLine: { borderBottom: "1px solid #999", height: "1.8em" },
   gridWrap: { mt: 1, mb: 1 },
+
+
   // tableLayout: fixed --- gives columns equal widths and lets long headers wrap instead of stretching the table.
   table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed", my: 1, },
   tableHeadCell: {
@@ -75,4 +75,32 @@ export const printSx = {
   choiceLabel: { fontWeight: 600, minWidth: "1.5em" },
   pageBreak: { breakAfter: "page", height: 0 },
   caption: { fontSize: "0.85em", color: "#555", mt: 0.5 },
-} satisfies Record<string, SxProps<Theme>>;
+
+  planLabel: {
+    mt: 1.5,
+    mb: 0.5,
+    fontSize: "1em",
+    fontWeight: 600,
+    letterSpacing: "0.05em",
+    textTransform: "uppercase",
+    color: "#555",
+    breakAfter: "avoid",
+  },
+  planList: { m: 0, pl: 3 },
+  planActivity: { mb: 3, pb: 1, borderBottom: "1px solid #999" },
+  notesBlock: { breakInside: "avoid", mb: 1.5 },
+
+  text: {},
+  math: {},
+  question: {},
+  activity: { mb: 3 },
+  activityTitle: { breakAfter: "avoid" },
+  instructions: { mt: 0.5 },
+  explanation: { fontSize: "0.85em", color: "#555", mt: 0.5 },
+
+  notes: { mb: 1, breakInside: "avoid" },
+  noteFormula: { textAlign: "center", my: 1, breakInside: "avoid" },
+  noteImportant: {
+    border: "1px solid #000", p: "6px 10px", my: 1, breakInside: "avoid",
+  }
+} satisfies Record<string, SxProps<Theme>>

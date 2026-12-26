@@ -3,16 +3,18 @@ import json
 import logging
 from typing import cast
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.models.lesson import LessonRequest, LessonSaveRequest, LessonUpdate
-from app.services.lesson_service import build_lesson_generation_prompt, generate_lesson_using_ai_service, parse_streamed_lesson, save_lesson_to_databse, get_lesson
-from app.services.reflection_service import get_reflection
+from app.services.lesson_service import build_lesson_generation_prompt, generate_lesson_using_ai_service, parse_streamed_lesson, save_lesson_to_database, get_lesson, validate_solutions
 from app.database import lesson_crud
 from app.database.database import get_db
 from app.llm.ollama_client import generate_streaming_response
+from app.models.worksheet import Worksheet
+from app.services import worksheet_service as ws
+from app.database import problem_crud
 
 logger = logging.getLogger(__name__)
 
@@ -26,24 +28,11 @@ def home():
     }
 
 # POST: create and save lessons
-@router.post("")
-def create_lesson_plan(request: LessonRequest, db: Session = Depends(get_db)):
-    return generate_lesson_using_ai_service(request, db)
-
-
-@router.post("/save", status_code=201)
-def save_generated_lesson(request: LessonSaveRequest, db: Session = Depends(get_db)):
-    generation_request = LessonRequest(
-        topic=request.topic,
-        grade=request.grade,
-        duration_minutes=request.duration_minutes,
-    )
-    return save_lesson_to_databse(db, generation_request, request.lesson)
 
 # Streaming endpoint
 @router.post('/stream')
-def stream_lesson_plan(request: LessonRequest, db: Session = Depends(get_db)):
-    prompt = build_lesson_generation_prompt(request, db)
+def stream_lesson_plan(request: LessonRequest):
+    prompt = build_lesson_generation_prompt(request)
 
     def stream():
         full_response = "" 
@@ -54,7 +43,8 @@ def stream_lesson_plan(request: LessonRequest, db: Session = Depends(get_db)):
             yield json.dumps({"type": "chunk", "content": chunk}) + "\n"
 
         # this happens when Ollama finishes streaming the repsonse
-        lesson = parse_streamed_lesson(full_response)
+        lesson = validate_solutions(parse_streamed_lesson(full_response, request))
+        
         lesson_draft = {
             "topic": request.topic,
             "grade": request.grade,
@@ -70,7 +60,11 @@ def stream_lesson_plan(request: LessonRequest, db: Session = Depends(get_db)):
 
     return StreamingResponse(stream(), media_type="application/x-ndjson")
 
-# GET: retrive all saved lessons
+@router.post("/save", status_code=201)
+def save_generated_lesson(request: LessonSaveRequest, db: Session = Depends(get_db)):
+    return save_lesson_to_database(db, request)
+
+# retrive all saved lessons
 @router.get("/all")
 def get_saved_lessons(db: Session = Depends(get_db)):
     lessons = lesson_crud.get_lessons(db)
@@ -78,9 +72,6 @@ def get_saved_lessons(db: Session = Depends(get_db)):
 
     for lesson in lessons:
         lesson_by_id = get_lesson(db, cast(int, lesson.id))
-        reflection = get_reflection(db, cast(int, lesson.id), raise_if_missing=False)
-        lesson_by_id["reflection"] = reflection
-
         all_lessons.append(lesson_by_id)
     
     return all_lessons
@@ -93,11 +84,6 @@ def get_one_lesson(lesson_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Lesson not found")
 
     lesson_by_id = get_lesson(db, cast(int, lesson.id))
-
-    reflection = get_reflection(db, cast(int, lesson.id), raise_if_missing=False)
-
-    lesson_by_id["reflection"] = reflection
-
     return lesson_by_id
 
 @router.delete("/clear")
@@ -113,9 +99,13 @@ def delete_lesson(lesson_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Lesson not found")
 
     return { "message": "Lesson deleted successfully" }
+
 # This needs to be changed for the new direction of Prep-Period
 @router.put("/{lesson_id}")
 def update_lesson(lesson_id: int, update: LessonUpdate, db: Session= Depends(get_db)):
+    problem_sets = [ps.model_dump() for ps in update.problem_sets]
+    activities = [activity.model_dump() for activity in update.activities]
+  
     lesson_data = {
         "topic": update.topic,
         "grade": update.grade,
@@ -125,11 +115,21 @@ def update_lesson(lesson_id: int, update: LessonUpdate, db: Session= Depends(get
             "objectives": update.objectives,
             "prior_knowledge": update.prior_knowledge,
             "materials": update.materials,
-            "activities": [activity.model_dump() for activity in update.activities]
+            "activities": activities,
+            "problem_sets": problem_sets,
         }
     }
-    updated_lesson = lesson_crud.update_lesson(db=db, lesson_id=lesson_id,
-                                        lesson_data=lesson_data)
+
+    # if activities and problem_sets/problems are updated in the lesson update, the saved version need to changed as well
+    for ps in problem_sets:
+        problem_crud.update_problem_set(db=db, problem_set_id=ps.get("id"), problem_set_data=ps)
+    
+    for activity in activities:
+        lesson_crud.update_activity(db=db, activity_id=activity.get("id"), activity_data=activity)
+
+    updated_lesson = lesson_crud.update_lesson(db=db, 
+                                               lesson_id=lesson_id, 
+                                               lesson_data=lesson_data)
     
     if updated_lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
@@ -142,3 +142,35 @@ def update_lesson(lesson_id: int, update: LessonUpdate, db: Session= Depends(get
         **cast(dict[str, object], updated_lesson.lesson_json)
     }
     return lesson
+
+@router.get("/{lesson_id}/worksheet", response_model=Worksheet | None)
+def read_worksheet(lesson_id: int, db: Session = Depends(get_db)):
+    try:
+        return ws.get_worksheet(db, lesson_id)
+    except ws.LessonNotFoundError:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+
+
+@router.put("/{lesson_id}/worksheet", response_model=Worksheet)
+def write_worksheet(lesson_id: int, payload: Worksheet, db: Session = Depends(get_db)):
+    try:
+        return ws.save_worksheet(db, lesson_id, payload)  
+    except ws.LessonNotFoundError:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    except ws.InvalidWorksheetError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+
+@router.delete("/{lesson_id}/worksheet", status_code=204)
+def delete_worksheet(lesson_id: int, db: Session = Depends(get_db)):
+    try:
+        ws.reset_worksheet(db, lesson_id)
+    except ws.LessonNotFoundError:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return Response(status_code=204)
+
+# --------------- Not used in main application-----------------------
+# --------------- For backend testing only --------------------------
+@router.post("")
+def create_lesson_plan(request: LessonRequest, db: Session = Depends(get_db)):
+    return generate_lesson_using_ai_service(request, db)
